@@ -106,9 +106,15 @@ export default function Index() {
       const data = await response.json();
       const { ocr_text, drugs, doses, frequencies } = data;
       addMessage(
-        `Extracted Drugs: ${drugs.join(", ")}\nDoses: ${doses.join(", ")}\nFrequencies: ${frequencies.join(", ")}\nOCR Text: ${ocr_text}`,
-        "doctor"
-      );
+            [
+              `Extracted Drugs: ${drugs.join(", ")}`,
+              `Doses: ${doses.join(", ")}`,
+              `Frequencies: ${frequencies.join(", ")}`,
+              `OCR Text: ${ocr_text}`
+            ].join("\n"),
+            "doctor"
+          );
+
     } catch (error) {
       addMessage("Error processing prescription. Please try again.", "doctor");
     }
