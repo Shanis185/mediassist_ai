@@ -5,6 +5,8 @@ import {
   displayDoctorVideo,
 } from "@/utils/didIntegration";
 
+const BACKEND_API = "https://shanis185-backend.hf.space";
+
 interface ChatMessage {
   id: string;
   sender: "user" | "doctor";
@@ -39,45 +41,78 @@ export default function Index() {
   // Backend + AI Integration
   // =======================
   const sendToBackend = async (message: string): Promise<string> => {
-    // Simulated backend delay — replace with actual backend API later
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    const doctorResponse =
-      "I'm here to assist with your medical questions. How can I help you further?";
-
-    // 🎥 D-ID Integration: Generate talking video for doctor's reply
     try {
-      const apiKey = import.meta.env.VITE_DID_API_KEY;
-      const imageUrl =
-        "https://cdn.builder.io/api/v1/image/assets%2F8ca3ebb1e3324f17ace3ce4721801c24%2Fbd0926659e3a45509e6c990570c4ff1e?format=webp&width=800";
-
-      if (apiKey) {
-        const videoUrl = await generateDoctorResponseVideo(
-          doctorResponse,
-          apiKey,
-          imageUrl
-        );
-        if (videoUrl) displayDoctorVideo(videoUrl);
-        else console.warn("D-ID did not return a video URL. Using static image.");
-      } else {
-        console.warn("No D-ID API key found in environment variables.");
+      const response = await fetch(`${BACKEND_API}/api/chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({ message }),
+      });
+      if (!response.ok) {
+        throw new Error(`Error: ${response.status}`);
       }
-    } catch (error) {
-      console.error("D-ID lip-sync failed:", error);
-    }
+      const data = await response.json();
+      const doctorResponse =
+        data.response ||
+        "I'm here to assist with your medical questions. How can I help you further?";
 
-    return doctorResponse;
+      // 🎥 D-ID Integration: Generate talking video for doctor's reply
+      try {
+        const apiKey = import.meta.env.VITE_DID_API_KEY;
+        const imageUrl =
+          "https://cdn.builder.io/api/v1/image/assets%2F8ca3ebb1e3324f17ace3ce4721801c24%2Fbd0926659e3a45509e6c990570c4ff1e?format=webp&width=800";
+
+        if (apiKey) {
+          const videoUrl = await generateDoctorResponseVideo(
+            doctorResponse,
+            apiKey,
+            imageUrl
+          );
+          if (videoUrl) displayDoctorVideo(videoUrl);
+          else console.warn("D-ID did not return a video URL. Using static image.");
+        } else {
+          console.warn("No D-ID API key found in environment variables.");
+        }
+      } catch (error) {
+        console.error("D-ID lip-sync failed:", error);
+      }
+
+      return doctorResponse;
+    } catch (error) {
+      console.error("Error communicating with backend:", error);
+      return "Sorry, I could not process your request. Please try again.";
+    }
   };
 
   // =======================
   // File Upload + Utility
   // =======================
   const handleUploadPrescription = async (file: File) => {
-    console.log("TODO: Process prescription file:", file.name);
     addMessage(`Prescription uploaded: ${file.name}`, "user");
-    addMessage(
-      "I've received your prescription. Let me analyze it and provide you with relevant medical insights.",
-      "doctor"
-    );
+    setIsLoading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch(`${BACKEND_API}/api/prescription`, {
+        method: "POST",
+        body: formData,
+      });
+      if (!response.ok) {
+        throw new Error("Failed to analyze prescription");
+      }
+      const data = await response.json();
+      const { ocr_text, drugs, doses, frequencies } = data;
+      addMessage(
+        `Extracted Drugs: ${drugs.join(", ")}\nDoses: ${doses.join(", ")}\nFrequencies: ${frequencies.join(", ")}\nOCR Text: ${ocr_text}`,
+        "doctor"
+      );
+    } catch (error) {
+      addMessage("Error processing prescription. Please try again.", "doctor");
+    }
+    setIsLoading(false);
   };
 
   const addMessage = (text: string, sender: "user" | "doctor") => {
