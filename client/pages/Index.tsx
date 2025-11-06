@@ -1,9 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Mic, Send, Upload } from "lucide-react";
-import {
-  generateDoctorResponseVideo,
-  displayDoctorVideo,
-} from "@/utils/didIntegration";
+import { displayDoctorVideo } from "@/utils/didIntegration";
 
 const BACKEND_API = "https://shanis185-backend.hf.space";
 
@@ -37,9 +34,7 @@ export default function Index() {
     scrollToBottom();
   }, [messages]);
 
-  // =======================
-  // Backend + AI Integration
-  // =======================
+  // Core backend + D-ID integration
   const sendToBackend = async (message: string): Promise<string> => {
     try {
       const response = await fetch(`${BACKEND_API}/api/chat`, {
@@ -57,25 +52,23 @@ export default function Index() {
         data.response ||
         "I'm here to assist with your medical questions. How can I help you further?";
 
-      // 🎥 D-ID Integration: Generate talking video for doctor's reply
+      // Call backend for D-ID animated video
       try {
-        const apiKey = import.meta.env.VITE_DID_API_KEY;
         const imageUrl =
           "https://cdn.builder.io/api/v1/image/assets%2F8ca3ebb1e3324f17ace3ce4721801c24%2Fbd0926659e3a45509e6c990570c4ff1e?format=webp&width=800";
-
-        if (apiKey) {
-          const videoUrl = await generateDoctorResponseVideo(
-            doctorResponse,
-            apiKey,
-            imageUrl
-          );
-          if (videoUrl) displayDoctorVideo(videoUrl);
-          else console.warn("D-ID did not return a video URL. Using static image.");
-        } else {
-          console.warn("No D-ID API key found in environment variables.");
-        }
+        const videoResponse = await fetch(`${BACKEND_API}/api/did_talk`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: doctorResponse,
+            image_url: imageUrl,
+          }),
+        });
+        const videoData = await videoResponse.json();
+        if (videoData.video_url) displayDoctorVideo(videoData.video_url);
+        else console.warn(videoData.error || "No video returned from backend.");
       } catch (error) {
-        console.error("D-ID lip-sync failed:", error);
+        console.error("D-ID backend integration failed:", error);
       }
 
       return doctorResponse;
@@ -85,13 +78,10 @@ export default function Index() {
     }
   };
 
-  // =======================
-  // File Upload + Utility
-  // =======================
+  // File Upload Logic
   const handleUploadPrescription = async (file: File) => {
     addMessage(`Prescription uploaded: ${file.name}`, "user");
     setIsLoading(true);
-
     try {
       const formData = new FormData();
       formData.append("file", file);
@@ -100,21 +90,18 @@ export default function Index() {
         method: "POST",
         body: formData,
       });
-      if (!response.ok) {
-        throw new Error("Failed to analyze prescription");
-      }
+      if (!response.ok) throw new Error("Failed to analyze prescription");
       const data = await response.json();
       const { ocr_text, drugs, doses, frequencies } = data;
       addMessage(
-            [
-              `Extracted Drugs: ${drugs.join(", ")}`,
-              `Doses: ${doses.join(", ")}`,
-              `Frequencies: ${frequencies.join(", ")}`,
-              `OCR Text: ${ocr_text}`
-            ].join("\n"),
-            "doctor"
-          );
-
+        [
+          `Extracted Drugs: ${drugs.join(", ")}`,
+          `Doses: ${doses.join(", ")}`,
+          `Frequencies: ${frequencies.join(", ")}`,
+          `OCR Text: ${ocr_text}`,
+        ].join("\n"),
+        "doctor"
+      );
     } catch (error) {
       addMessage("Error processing prescription. Please try again.", "doctor");
     }
@@ -136,7 +123,6 @@ export default function Index() {
     const userMessage = inputValue;
     setInputValue("");
     addMessage(userMessage, "user");
-
     setIsLoading(true);
     try {
       const doctorResponse = await sendToBackend(userMessage);
@@ -167,9 +153,7 @@ export default function Index() {
     }
   };
 
-  // =======================
-  // Frontend UI
-  // =======================
+  // === UI as before ===
   return (
     <div className="h-screen bg-white flex flex-col">
       {/* Navigation Bar */}
@@ -212,8 +196,6 @@ export default function Index() {
                   Your browser does not support the video tag.
                 </video>
               </div>
-
-              {/* Doctor Details */}
               <div className="w-full text-center">
                 <h2 className="text-xl font-bold text-gray-900 mb-2">
                   Dr. AI – Virtual Medical Assistant
@@ -230,8 +212,6 @@ export default function Index() {
                 </p>
               </div>
             </div>
-
-            {/* Disclaimer */}
             <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-xs text-yellow-800 flex items-start gap-2">
               <span className="text-lg">⚠️</span>
               <p>
@@ -272,7 +252,6 @@ export default function Index() {
                   </div>
                 </div>
               ))}
-
               {isLoading && (
                 <div className="flex justify-start">
                   <div className="bg-gray-100 text-gray-900 px-4 py-3 rounded-2xl rounded-bl-none">
@@ -290,7 +269,6 @@ export default function Index() {
                   </div>
                 </div>
               )}
-
               <div ref={messagesEndRef} />
             </div>
 
@@ -306,7 +284,6 @@ export default function Index() {
                   <Upload size={18} />
                   <span className="hidden sm:inline">Upload Prescription</span>
                 </button>
-
                 {/* Mic Button */}
                 <button
                   onClick={() => console.log("TODO: Implement speech input")}
@@ -316,7 +293,6 @@ export default function Index() {
                   <span className="hidden sm:inline">Voice Input</span>
                 </button>
               </div>
-
               {/* Hidden File Input */}
               <input
                 ref={fileInputRef}
@@ -325,7 +301,6 @@ export default function Index() {
                 onChange={handleFileUpload}
                 className="hidden"
               />
-
               {/* Text Input */}
               <div className="flex gap-2">
                 <textarea
@@ -352,7 +327,6 @@ export default function Index() {
           </div>
         </div>
       </div>
-
       {/* Footer */}
       <footer className="border-t border-gray-200 bg-gray-50 py-3 px-6 text-center text-xs text-gray-600">
         <p>
