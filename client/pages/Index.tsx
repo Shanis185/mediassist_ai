@@ -55,7 +55,7 @@ export default function Index() {
       // Call backend for D-ID animated video
       try {
         const imageUrl =
-          "https://cdn.builder.io/api/v1/image/assets%2F8ca3ebb1e3324f17ace3ce4721801c24%2Fbd0926659e3a45509e6c990570c4ff1e?format=jpg";
+          "https://i.ibb.co/2YKYtffQ/doctor-althaf.jpg";
         const videoResponse = await fetch(`${BACKEND_API}/api/did_talk`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -177,7 +177,7 @@ export default function Index() {
                 {/* Static Image */}
                 <img
                   id="doctorStaticImage"
-                  src="https://cdn.builder.io/api/v1/image/assets%2F8ca3ebb1e3324f17ace3ce4721801c24%2Fbd0926659e3a45509e6c990570c4ff1e?format=jpg"
+                  src="https://i.ibb.co/2YKYtffQ/doctor-althaf.jpg"
                   alt="Dr. AI - Virtual Medical Assistant"
                   className="w-full h-full object-cover transition-opacity duration-500 opacity-1"
                 />
