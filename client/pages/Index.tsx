@@ -189,7 +189,6 @@ export default function Index() {
                   controls={false}
                   autoPlay
                   loop={false}
-                  muted
                   playsInline
                 >
                   <source src="" type="video/mp4" />
